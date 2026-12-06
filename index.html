@@ -96,10 +96,14 @@
                     <span class="icon"><i class="fas fa-file-pdf"></i></span><span>Paper (soon)</span>
                   </a>
                 </span>
-                <!-- TODO: replace href with the code repository URL and remove aria-disabled -->
                 <span class="link-block">
-                  <a href="#" aria-disabled="true" class="external-link button is-normal is-rounded is-dark" title="Code coming soon">
-                    <span class="icon"><i class="fab fa-github"></i></span><span>Code (soon)</span>
+                  <a href="https://github.com/surya-ravindra06/causaltrace-code" target="_blank" class="external-link button is-normal is-rounded is-dark" title="Code, results and full experiment record">
+                    <span class="icon"><i class="fab fa-github"></i></span><span>Code</span>
+                  </a>
+                </span>
+                <span class="link-block">
+                  <a href="https://github.com/surya-ravindra06/causaltrace-code/blob/main/docs/talk/CausalTrace_talk_slides.pdf" target="_blank" class="external-link button is-normal is-rounded is-dark" title="Talk slides">
+                    <span class="icon"><i class="fas fa-file-powerpoint"></i></span><span>Slides</span>
                   </a>
                 </span>
                 <span class="link-block">
@@ -151,7 +155,7 @@
               one retrieved source at a time from a byte-identical trajectory prefix and compare six continuations with
               the source against six without it, so the agent's own sampling noise is measured rather than mistaken for
               an effect. Across 2,079 sources and 17.5k agent runs, 17.5% of sources are causally influential (chance
-              ≈ 9.5%), and the influence shows up in <em>what</em> the answer says (claim drift), not in <em>how good</em> it
+              ≈ 9.75%), and the influence shows up in <em>what</em> the answer says (claim drift), not in <em>how good</em> it
               is (rubric score). Citation is a weak proxy: most cited sources do not measurably change the answer, and
               uncited sources almost never do. A Qwen3-4B explainer predicts influence from the trajectory prefix alone
               (AUROC 0.676 vs 0.545 for query similarity). Used as a step-level DPO reward for the agent's search actions,
@@ -178,7 +182,7 @@
         <div class="ct-stat">
           <div class="num">17.5%</div>
           <div class="lab">Influence is sparse</div>
-          <p>of 2,079 sources change the answer (chance ≈ 9.5%): 13.8% change its content, 5.1% its quality (chance 5%).</p>
+          <p>of 2,079 sources change the answer (chance ≈ 9.75%): 13.8% change its content, 5.1% its quality (chance 5%).</p>
         </div>
         <div class="ct-stat">
           <div class="num">0.676</div>
@@ -244,7 +248,7 @@
         </ul>
         <p>
           Exact permutation tests over the 12 runs give p-values. A source is <b>influential</b> if either T1 or T2 is
-          significant at 0.05, which has a chance rate of about 9.5%.
+          significant at 0.05, which has a nominal chance rate of 9.75%.
         </p>
       </div>
 
@@ -424,7 +428,7 @@
       <h2 class="title is-3">Limitations</h2>
       <div class="content">
         <ul>
-          <li><b>Noisy labels.</b> With 17.5% influential against a 9.5% chance rate, about half of the positive labels may be false positives, which caps how well any predictor can do.</li>
+          <li><b>Noisy labels.</b> With 17.5% influential against a 9.75% chance rate, about half of the positive labels may be false positives, which caps how well any predictor can do.</li>
           <li><b>Quality effects are hard to measure.</b> The rubric change has split-half reliability r = 0.27 at 3 vs 3 runs; 6 runs per arm cannot resolve small quality effects.</li>
           <li><b>Scope.</b> One agent (DR Tulu-8B), one benchmark (ResearchQA), and an LLM judge that was checked across APIs but not against human ratings.</li>
           <li><b>Small DPO runs.</b> About 730 training pairs and one seed per model; one run per question per system in the final evaluation.</li>
@@ -496,6 +500,26 @@
             <h2 class="subtitle has-text-centered">Rubric rises only weakly with answer length (ρ = 0.11), so the results are not a length artefact.</h2>
           </div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Code and data -->
+  <section class="section ct-section" id="code">
+    <div class="container is-max-desktop">
+      <h2 class="title is-3">Code and data</h2>
+      <div class="content">
+        <p>
+          The <a href="https://github.com/surya-ravindra06/causaltrace-code" target="_blank">official repository</a> has the
+          complete project: the experiment harness built around DR Tulu, the SLURM job scripts, pinned environments, the
+          released phase 1 dataset (one row per tested source, with every statistic and p-value), all explainer, DPO,
+          oracle and test_mini results, the figures, and the full experiment record (design, metrics, evaluation,
+          incidents and budget).
+        </p>
+        <p>
+          Every number on this page can be regenerated from the released files on a laptop:
+          <code>python scripts/summarize_results.py</code>; every figure with <code>python scripts/paper_figures.py</code>.
+        </p>
       </div>
     </div>
   </section>
