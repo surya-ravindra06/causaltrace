@@ -1,564 +1,249 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-
-  <meta name="title" content="CausalTrace: Measuring and Predicting the Causal Influence of Retrieved Sources in Deep-Research Agents">
-  <meta name="description" content="Deleting one retrieved source at a time from DR Tulu's trajectories shows that source influence is real but sparse, changes what the answer says rather than how good it is, is partly predictable, and makes a poor training reward.">
-  <meta name="keywords" content="deep research agents, retrieval, causal influence, attribution, citation, counterfactual deletion, DPO, DR Tulu, ResearchQA">
-  <meta name="author" content="Ravindra Telidevara, Janmay Panchal">
-  <meta name="robots" content="index, follow">
-
-  <meta property="og:type" content="article">
-  <meta property="og:site_name" content="Carnegie Mellon University">
-  <meta property="og:title" content="CausalTrace: Measuring and Predicting the Causal Influence of Retrieved Sources in Deep-Research Agents">
-  <meta property="og:description" content="Which retrieved sources actually change a deep-research agent's answer? Counterfactual deletion on DR Tulu, a learned influence predictor, and what happens when influence becomes a reward.">
-  <meta property="og:url" content="https://surya-ravindra06.github.io/causaltrace/">
-  <meta property="og:image" content="https://surya-ravindra06.github.io/causaltrace/static/images/figures/schematic_deletion_design.png">
-  <meta property="og:image:alt" content="Source deletion design: keep and delete arms from an identical trajectory prefix">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="CausalTrace: Measuring and Predicting the Causal Influence of Retrieved Sources in Deep-Research Agents">
-  <meta name="twitter:description" content="Which retrieved sources actually change a deep-research agent's answer?">
-  <meta name="twitter:image" content="https://surya-ravindra06.github.io/causaltrace/static/images/figures/schematic_deletion_design.png">
-
-  <meta name="citation_title" content="CausalTrace: Measuring and Predicting the Causal Influence of Retrieved Sources in Deep-Research Agents">
-  <meta name="citation_author" content="Telidevara, Ravindra">
-  <meta name="citation_author" content="Panchal, Janmay">
-  <meta name="citation_publication_date" content="2026">
-  <meta name="theme-color" content="#2563eb">
-
-  <title>CausalTrace: Causal Influence of Retrieved Sources in Deep-Research Agents</title>
-  <link rel="icon" type="image/svg+xml" href="static/images/favicon.svg">
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="static/css/bulma.min.css">
-  <link rel="stylesheet" href="static/css/index.css">
-  <link rel="stylesheet" href="static/css/causaltrace.css">
-  <link rel="preload" href="static/css/bulma-carousel.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
-  <link rel="preload" href="static/css/fontawesome.all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
-  <link rel="preload" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript>
-    <link rel="stylesheet" href="static/css/bulma-carousel.min.css">
-    <link rel="stylesheet" href="static/css/fontawesome.all.min.css">
-  </noscript>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-  <script defer src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-  <script defer src="static/js/fontawesome.all.min.js"></script>
-  <script defer src="static/js/bulma-carousel.min.js"></script>
-  <script defer src="static/js/bulma-slider.min.js"></script>
-  <script defer src="static/js/index.js"></script>
-
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "ScholarlyArticle",
-    "headline": "CausalTrace: Measuring and Predicting the Causal Influence of Retrieved Sources in Deep-Research Agents",
-    "author": [
-      {"@type": "Person", "name": "Ravindra Telidevara", "affiliation": {"@type": "Organization", "name": "Carnegie Mellon University"}},
-      {"@type": "Person", "name": "Janmay Panchal", "affiliation": {"@type": "Organization", "name": "Carnegie Mellon University"}}
-    ],
-    "datePublished": "2026-12-06",
-    "url": "https://surya-ravindra06.github.io/causaltrace/",
-    "keywords": ["deep research agents", "causal influence", "retrieval", "citation", "DPO"],
-    "isAccessibleForFree": true
-  }
-  </script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CausalTrace: Measuring and Predicting the Causal Influence of Retrieved Sources in Deep-Research Agents</title>
+<meta name="description" content="We remove one retrieved source at a time from a deep research agent's trajectory, rerun the agent, and measure whether the answer changes. Then we try to predict that influence and use it as a training reward.">
+<link rel="icon" type="image/svg+xml" href="static/images/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="static/css/v2.css">
 </head>
 <body>
 
-  <button class="scroll-to-top" onclick="scrollToTop()" title="Scroll to top" aria-label="Scroll to top">
-    <i class="fas fa-chevron-up"></i>
-  </button>
+<header class="hero">
+  <h1>CausalTrace: Measuring and Predicting the Causal Influence of Retrieved Sources in Deep-Research Agents</h1>
+  <p class="authors">Ravindra Telidevara, Janmay Panchal</p>
+  <p class="affil">Carnegie Mellon University · 11-711 Advanced NLP, Fall 2026</p>
+  <nav class="buttons" aria-label="Project links">
+    <a class="btn" href="https://github.com/surya-ravindra06/causaltrace-code">Code</a>
+    <a class="btn" href="https://github.com/surya-ravindra06/causaltrace-code/blob/main/docs/EXPERIMENTS.md">Experiment record</a>
+    <a class="btn" href="https://github.com/surya-ravindra06/causaltrace-code/blob/main/docs/talk/CausalTrace_final_talk.pdf">Slides</a>
+    <a class="btn" href="#bibtex">BibTeX</a>
+  </nav>
+</header>
 
-  <main id="main-content">
+<nav class="rail" aria-label="Sections">
+  <div class="rail-glow" aria-hidden="true"><span></span><span></span><span></span></div>
+  <svg class="rail-svg" aria-hidden="true"></svg>
+  <ol>
+    <li><a href="#overview"><span class="dot"></span><span class="lbl">Overview</span></a></li>
+    <li><a href="#method"><span class="dot"></span><span class="lbl">Method</span></a></li>
+    <li><a href="#examples" class="key"><span class="dot"></span><span class="lbl">Examples</span></a></li>
+    <li><a href="#findings"><span class="dot"></span><span class="lbl">Part 1 findings</span></a></li>
+    <li><a href="#part-2"><span class="dot"></span><span class="lbl">Part 2</span></a></li>
+    <li><a href="#part-3"><span class="dot"></span><span class="lbl">Part 3</span></a></li>
+    <li><a href="#lessons"><span class="dot"></span><span class="lbl">Lessons</span></a></li>
+    <li><a href="#code" class="key"><span class="dot"></span><span class="lbl">Code and data</span></a></li>
+  </ol>
+</nav>
 
-  <!-- Title -->
-  <section class="hero">
-    <div class="hero-body">
-      <div class="container is-max-desktop">
-        <div class="columns is-centered">
-          <div class="column has-text-centered">
-            <h1 class="title is-1 publication-title">CausalTrace: Measuring and Predicting the Causal Influence of Retrieved Sources in Deep-Research Agents</h1>
-            <div class="is-size-5 publication-authors">
-              <span class="author-block">Ravindra Telidevara,</span>
-              <span class="author-block">Janmay Panchal</span>
-            </div>
-            <div class="is-size-5 publication-authors">
-              <span class="author-block">Carnegie Mellon University</span>
-            </div>
-            <div class="column has-text-centered">
-              <div class="publication-links">
-                <span class="link-block">
-                  <a href="#" aria-disabled="true" class="external-link button is-normal is-rounded is-dark" title="Paper coming soon">
-                    <span class="icon"><i class="fas fa-file-pdf"></i></span><span>Paper (soon)</span>
-                  </a>
-                </span>
-                <span class="link-block">
-                  <a href="https://github.com/surya-ravindra06/causaltrace-code" target="_blank" class="external-link button is-normal is-rounded is-dark" title="Code, results and full experiment record">
-                    <span class="icon"><i class="fab fa-github"></i></span><span>Code</span>
-                  </a>
-                </span>
-                <span class="link-block">
-                  <a href="https://github.com/surya-ravindra06/causaltrace-code/blob/main/docs/talk/CausalTrace_talk_slides.pdf" target="_blank" class="external-link button is-normal is-rounded is-dark" title="Talk slides">
-                    <span class="icon"><i class="fas fa-file-powerpoint"></i></span><span>Slides</span>
-                  </a>
-                </span>
-                <span class="link-block">
-                  <a href="#results" class="external-link button is-normal is-rounded is-dark">
-                    <span class="icon"><i class="fas fa-chart-bar"></i></span><span>Results</span>
-                  </a>
-                </span>
-                <span class="link-block">
-                  <a href="#BibTeX" class="external-link button is-normal is-rounded is-dark">
-                    <span class="icon"><i class="fas fa-quote-right"></i></span><span>BibTeX</span>
-                  </a>
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
+<nav class="toc" aria-label="Sections">
+  <a href="#overview">Overview</a>
+  <a href="#method">Method</a>
+  <a href="#examples" class="toc-key">Examples</a>
+  <a href="#findings">Part 1</a>
+  <a href="#part-2">Part 2</a>
+  <a href="#part-3">Part 3</a>
+  <a href="#lessons">Lessons</a>
+  <a href="#code" class="toc-key">Code and data</a>
+</nav>
 
-  <!-- Teaser -->
-  <section class="hero teaser">
-    <div class="container is-max-desktop">
-      <div class="hero-body">
-        <figure class="ct-figure" style="margin-top:0">
-          <a href="static/images/figures/schematic_deletion_design.png" target="_blank">
-            <img src="static/images/figures/schematic_deletion_design.png" alt="Keep and delete arms resume from a byte-identical trajectory prefix; six continuations each; per-source effect measured beyond keep-keep noise">
-          </a>
-        </figure>
-        <p class="tagline has-text-centered">
-          We remove one retrieved source at a time from a deep-research agent's trajectory and rerun it.
-          <strong>Sources change what the agent says, rarely how good the answer is</strong>, and an agent trained to
-          seek influential sources does not write better answers.
-        </p>
-      </div>
-    </div>
-  </section>
+<main>
 
-  <!-- Abstract -->
-  <section class="section hero is-light">
-    <div class="container is-max-desktop">
-      <div class="columns is-centered has-text-centered">
-        <div class="column is-four-fifths">
-          <h2 class="title is-3">Abstract</h2>
-          <div class="content has-text-justified">
-            <p>
-              Deep-research agents read dozens of retrieved sources before they answer, and their citations are often
-              read as a record of which sources mattered. We test this directly. For DR Tulu-8B on ResearchQA, we delete
-              one retrieved source at a time from a byte-identical trajectory prefix and compare six continuations with
-              the source against six without it, so the agent's own sampling noise is measured rather than mistaken for
-              an effect. Across 2,079 sources and 17.5k agent runs, 17.5% of sources are causally influential (chance
-              ≈ 9.75%), and the influence shows up in <em>what</em> the answer says (claim drift), not in <em>how good</em> it
-              is (rubric score). Citation is a weak proxy: most cited sources do not measurably change the answer, and
-              uncited sources almost never do. A Qwen3-4B explainer predicts influence from the trajectory prefix alone
-              (AUROC 0.676 vs 0.545 for query similarity). Used as a step-level DPO reward for the agent's search actions,
-              however, it gives no significant gain over released DR Tulu on 776 unseen questions and is
-              indistinguishable from a random-pairs control. Oracle rollouts explain why: high-reward actions are the
-              ones whose sources end up cited, and being cited is unrelated to answer quality.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
+<section id="overview" class="block">
+  <h2>Overview</h2>
+  <p>Deep research agents search several times and then write a long answer with citations. We tend to read a citation as “this source shaped the answer”, but the agent writes its citations itself, and nothing checks them. We ask a causal question instead: <em>if one source had never been retrieved, would the answer have come out differently?</em></p>
+  <p>We answer it by experiment. For 2,079 sources seen by DR Tulu 8B on ResearchQA, we remove the source, rerun the agent six times with and six times without it, and compare the answers. We then train a small model to predict which sources matter, and test whether that prediction works as a reward for training the agent.</p>
+  <ol class="findings">
+    <li><strong>The agent varies a lot on its own.</strong> Two runs from the same point share only about a quarter of their claims, so a noise baseline is essential.</li>
+    <li><strong>Influence is real but rare, and mostly about content.</strong> 17.5% of sources are influential against 9.75% by chance; they change what the answer says far more often than how good it is.</li>
+    <li><strong>Citations overstate influence.</strong> Cited sources are influential 21% of the time; uncited ones are at chance.</li>
+    <li><strong>Influence is partly predictable</strong> from the trajectory alone (AUROC 0.676 vs 0.545 for similarity), mostly from structure such as rank and step.</li>
+    <li><strong>As a training reward it does not help.</strong> A direct test shows why: high-reward searches lead to sources the agent cites, and being cited is unrelated to answer quality.</li>
+  </ol>
+</section>
 
-  <!-- Key findings -->
-  <section class="section ct-section">
-    <div class="container is-max-desktop">
-      <h2 class="title is-3">Key findings</h2>
-      <div class="ct-stats">
-        <div class="ct-stat">
-          <div class="num">0.75 <small>vs</small> 0.01</div>
-          <div class="lab">Noise dwarfs the effect</div>
-          <p>Two runs from the same prefix already differ in most of their claims (drift 0.753). Deleting a source adds 0.010 on average.</p>
-        </div>
-        <div class="ct-stat">
-          <div class="num">17.5%</div>
-          <div class="lab">Influence is sparse</div>
-          <p>of 2,079 sources change the answer (chance ≈ 9.75%): 13.8% change its content, 5.1% its quality (chance 5%).</p>
-        </div>
-        <div class="ct-stat">
-          <div class="num">0.676</div>
-          <div class="lab">Partly predictable</div>
-          <p>AUROC for influence from the prefix alone, vs 0.545 for query–source similarity. Quality impact is not predictable.</p>
-        </div>
-        <div class="ct-stat">
-          <div class="num">+0.008</div>
-          <div class="lab">No gain as a reward</div>
-          <p>Rubric change from explainer-reward DPO on 776 unseen questions, 95% CI [−0.001, +0.017]. A random-pairs control gives +0.004.</p>
-        </div>
-      </div>
-    </div>
-  </section>
+<section id="method" class="block">
+  <h2>Method</h2>
+  <figure class="wide">
+    <img src="static/images/v2/schematic_deletion_design.png" alt="Keep and delete arms resume from an identical prefix; each has six continuations whose answers are compared for each source">
+    <figcaption><b>The deletion experiment.</b> We freeze the agent right after a search. One version continues unchanged; in the other, one source is removed from the results and blocked if a later search finds it again. Each version finishes six times from exactly the same starting point.</figcaption>
+  </figure>
+  <p>We measure two kinds of change for every source, and a permutation test over the 12 runs gives a p value for each. A source is <em>influential</em> if either is significant at 0.05, so about 1 − 0.95² = 9.75% of sources would be flagged by chance.</p>
+  <div class="eqs">
+    <div class="eq"><p class="eq-name">Content change</p><p class="eq-math"><span>T2</span> = mean d(with, without) − mean d(with, with)</p><p class="eq-note">d(x, y) = 1 − claim F1: answers are split into claims by an LLM and matched with an NLI model.</p></div>
+    <div class="eq"><p class="eq-name">Quality change</p><p class="eq-math"><span>T1</span> = mean r(with) − mean r(without)</p><p class="eq-note">r = rubric coverage from 0 to 1, scored with the benchmark’s official prompt.</p></div>
+  </div>
+  <p class="setup"><b>Setup.</b> Agent: DR Tulu 8B with its own tools (Semantic Scholar, Google, page browsing), up to 10 tool calls, temperature 1. Data: ResearchQA; 300 questions for measurement, 988 for training states, and 776 held out for the final test. Models: Gemini 3.8 Flash scores every answer against its rubric and extracts claims (in place of the benchmark’s gpt-4.1-mini, with the same prompt); a DeBERTa NLI model matches claims; Qwen3 4B is the explainer.</p>
+</section>
 
-  <!-- Overview -->
-  <section class="section hero is-light ct-section">
-    <div class="container is-max-desktop">
-      <h2 class="title is-3">Overview</h2>
-      <div class="content">
-        <p>
-          We ask three questions about a deep-research agent and the sources it retrieves:
-        </p>
-        <ol>
-          <li><b>Measurement.</b> Does removing a source change the final answer, and how often? Is "cited" a good proxy for "mattered"?</li>
-          <li><b>Prediction.</b> Can a model predict a source's influence from what the agent has seen so far, without rerunning it?</li>
-          <li><b>Reward.</b> Does that prediction work as a step-level reward that teaches the agent to choose better searches?</li>
-        </ol>
-      </div>
-      <figure class="ct-figure">
-        <a href="static/images/figures/schematic_pipeline.png" target="_blank"><img src="static/images/figures/schematic_pipeline.png" alt="Five-stage pipeline: source deletion, explainer, step-level DPO, oracle rollouts, test_mini evaluation" loading="lazy"></a>
-      </figure>
-      <div class="content">
-        <p>
-          <b>Setup.</b> Agent: DR Tulu-8B with its own tool stack (Semantic Scholar snippet search, Google search, web
-          browsing) and its ResearchQA decoding settings (temperature 1.0). Data: ResearchQA, 300 questions from six
-          domains for deletion, 988 more for training states, and the untouched 776-question test_mini split for the
-          final evaluation. Judge: the official ResearchQA rubric-coverage prompt with Gemini 3.8 Flash as the judge
-          model, used for every run in every phase.
-        </p>
-      </div>
-    </div>
-  </section>
+<section id="part-1" class="block">
+  <p class="kicker">Part 1</p>
+  <h2>Which sources change the answer?</h2>
 
-  <!-- 1. Measurement -->
-  <section class="section ct-section" id="results">
-    <div class="container is-max-desktop">
-      <div class="ct-kicker">Part 1 · Measurement</div>
-      <h2 class="title is-3">Which sources actually change the answer?</h2>
-      <div class="content">
-        <p>
-          For each question, the agent produces a base trajectory. At up to three search steps we pick sources that
-          first appear at that step (one cited in the base answer, one uncited, one random). Both arms resume from the
-          <b>byte-identical prefix</b>. The <b>keep</b> arm continues as is; the <b>delete</b> arm removes the source
-          from that step's tool output and blocks it from every later result. Each arm has 6 continuations, so every
-          source costs 12 agent runs.
-        </p>
-        <p>Per source we measure:</p>
-        <ul>
-          <li><b>T1, quality change</b>: mean rubric coverage with the source minus without it.</li>
-          <li><b>T2, content change</b>: claims are extracted from every answer and matched by NLI. T2 is the claim drift
-            between keep and delete answers, minus the drift between two keep answers (the noise floor).</li>
-        </ul>
-        <p>
-          Exact permutation tests over the 12 runs give p-values. A source is <b>influential</b> if either T1 or T2 is
-          significant at 0.05, which has a nominal chance rate of 9.75%.
-        </p>
-      </div>
+  <h3 id="examples">Two examples from our data</h3>
+  <p>Each number is an average over six runs. Both examples are real sources from our labelled set.</p>
 
-      <div class="ct-pair">
-        <figure class="ct-figure">
-          <a href="static/images/figures/p1_noise_vs_effect.png" target="_blank"><img src="static/images/figures/p1_noise_vs_effect.png" alt="Keep-keep drift versus keep-delete drift per source" loading="lazy"></a>
-          <figcaption><b>Noise dwarfs the effect.</b> Each dot is a source. Two keep runs already differ in most of their claims (x-axis, mean 0.75). Deleting the source adds only about 0.01 (distance above the diagonal). Comparing single runs would be meaningless; the keep arm is essential.</figcaption>
-        </figure>
-        <figure class="ct-figure">
-          <a href="static/images/figures/p1_significance_rates.png" target="_blank"><img src="static/images/figures/p1_significance_rates.png" alt="Share of sources significant per metric versus chance" loading="lazy"></a>
-          <figcaption><b>Influence is about content, not quality.</b> Only claim drift (T2, 13.8%) is clearly above chance. Rubric change (T1, 5.1%) and the behavioural metrics (next query, later retrieval, tool calls) sit at or below chance. In the pilot, a sham control that runs the edit code but removes nothing was significant for 5.5% of sources.</figcaption>
-        </figure>
-      </div>
+  <div class="example">
+    <p class="ex-q">“How does adherence to the Mediterranean diet impact survival among patients with different types of head and neck cancer?”</p>
+    <p class="ex-meta">Nutrition Science · three sources removed at the same search step</p>
+    <table class="extable">
+      <thead><tr><th>Source removed</th><th>Rubric with it</th><th>Rubric without it</th><th>What happened</th></tr></thead>
+      <tbody>
+        <tr><td><b>Result 5</b><br><span>cited</span></td><td>0.77</td><td class="red">0.47</td><td>Quality falls sharply (p = 0.002) and the content changes too (T2 = +0.13, p = 0.001).</td></tr>
+        <tr><td><b>Result 4</b><br><span>cited</span></td><td>0.77</td><td>0.89</td><td>Removing it makes answers better (p = 0.028). Influential does not mean helpful.</td></tr>
+        <tr><td><b>Result 2</b><br><span>not cited</span></td><td>0.77</td><td>0.83</td><td>No significant change (p = 0.49).</td></tr>
+      </tbody>
+    </table>
+  </div>
 
-      <figure class="ct-figure medium">
-          <a href="static/images/figures/p1_influence_by_group.png" target="_blank"><img src="static/images/figures/p1_influence_by_group.png" alt="Influential rate by citation status, tool, and step" loading="lazy"></a>
-          <figcaption><b>Citation is a weak proxy.</b> Cited sources are influential 21% of the time, so most cited sources do not measurably change the answer. Uncited sources are at chance (8%). Semantic Scholar snippets (19%) matter far more than Google results (7%).</figcaption>
-        </figure>
-      <figure class="ct-figure narrow">
-          <a href="static/images/figures/p1_influence_by_rank.png" target="_blank"><img src="static/images/figures/p1_influence_by_rank.png" alt="Influential rate by retrieval rank" loading="lazy"></a>
-          <figcaption><b>Rank matters.</b> About 21% of sources at retrieval ranks 1–2 are influential; from rank 6 on, the rate is at chance.</figcaption>
-        </figure>
+  <div class="example">
+    <p class="ex-q">“How have advancements in platysmaplasty techniques enhanced the surgical correction of the neck and face?”</p>
+    <p class="ex-meta">Dermatology · a cited paper snippet, third result of the first search · the more typical case</p>
+    <table class="extable">
+      <thead><tr><th>Measure</th><th>Unchanged runs</th><th>Without the source</th><th>What happened</th></tr></thead>
+      <tbody>
+        <tr><td><b>Rubric coverage</b></td><td>0.78</td><td>0.77</td><td>Quality does not move (p = 1.0).</td></tr>
+        <tr><td><b>Claim drift</b></td><td>0.84</td><td class="red">0.91</td><td>What the answer says changes (T2 = +0.07, p = 0.001, the smallest p possible with 6 vs 6 runs).</td></tr>
+      </tbody>
+    </table>
+    <p class="ex-foot">Our explainer, which never saw this question, ranked this source in the top 3% of all sources.</p>
+  </div>
 
-      <div class="ct-callout">
-        <p>Among sources that significantly change the content, removing them improves the rubric about as often as it hurts it (T1 &gt; 0 in 54.5% of 286 sources). Influence and helpfulness are different things.</p>
-      </div>
-    </div>
-  </section>
+  <h3 id="findings">Finding 1. The agent rarely gives the same answer twice</h3>
+  <figure class="split">
+    <img src="static/images/v2/noise.png" alt="Each dot is one source: drift between two unchanged runs against drift between runs with and without the source">
+    <figcaption>Two runs from the same starting point already differ in about three quarters of their claims (mean drift 0.753). Removing a source adds only 0.010 on average. Red sources are those where the extra drift is significant. Comparing one run with one run would make every source look important.</figcaption>
+  </figure>
 
-  <!-- 2. Prediction -->
-  <section class="section hero is-light ct-section">
-    <div class="container is-max-desktop">
-      <div class="ct-kicker">Part 2 · Prediction</div>
-      <h2 class="title is-3">Can influence be predicted without rerunning the agent?</h2>
-      <div class="content">
-        <p>
-          The explainer is Qwen3-4B-Base with LoRA and a three-output head (T1, T2, influential). Its input is the question, the
-          agent's trajectory up to and including the tool output that contains the source, and the source itself. It
-          uses one configuration with no hyperparameter search. It is evaluated with 5-fold cross-validation grouped by
-          the survey each question came from, with query-clustered bootstrap CIs. Baselines use only decision-time
-          information: query–source embedding similarity, retrieval rank, and a logistic/ridge model on six cheap
-          features (rank, step, tool, number of results, length, similarity).
-        </p>
-      </div>
-      <div class="ct-table-wrap">
-        <table class="ct-table">
-          <thead>
-            <tr><th>Target (metric)</th><th>Explainer</th><th>Similarity</th><th>Rank</th><th>Features</th><th>Cited (ref.)</th><th>Explainer − sim.</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Influential (AUROC)</td><td class="best">0.676</td><td>0.545</td><td>0.584</td><td>0.658</td><td>0.597</td><td>+0.131 [0.086, 0.175]</td></tr>
-            <tr><td>T2 content (Spearman)</td><td class="best">0.243</td><td>0.059</td><td>0.101</td><td>0.221</td><td>0.210</td><td>+0.185 [0.123, 0.250]</td></tr>
-            <tr><td>T1 quality (Spearman)</td><td>0.028</td><td>0.066</td><td>0.014</td><td>0.044</td><td>0.010</td><td>−0.038 [−0.097, 0.026]</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="ct-table-note">Out-of-fold over 2,079 sources from 297 questions. "Cited" uses the final answer, which is not available at decision time, and is shown for reference. On the original held-out split (60 unseen questions) the explainer reaches AUROC 0.693 vs 0.516 for similarity.</p>
+  <h3>Finding 2. Influence is rare, and mostly about content</h3>
+  <figure class="split">
+    <img src="static/images/v2/p1_significance_rates.png" alt="Share of sources with p below 0.05 for each measure, against chance">
+    <figcaption>17.5% of 2,079 sources are influential, against 9.75% by chance. Content changes for 13.8%; quality changes for 5.1%, the chance rate. A control edit that removes nothing was flagged 5.5% of the time (pilot, 55 sources). With six runs per side, quality effects are too small to resolve: two halves of the runs agree on T1 at only r = 0.27.</figcaption>
+  </figure>
 
-      <figure class="ct-figure">
-        <a href="static/images/figures/ex_metrics_vs_baselines.png" target="_blank"><img src="static/images/figures/ex_metrics_vs_baselines.png" alt="Explainer versus baselines on influential AUROC, T2 and T1 Spearman" loading="lazy"></a>
-        <figcaption><b>The explainer beats relevance, but a small feature model gets most of the way.</b> Stacking the explainer on the features adds +0.016 AUROC (n.s.), though it does carry some unique T2 signal (partial Spearman 0.116 [0.064, 0.168]). Nothing predicts the quality effect T1.</figcaption>
-      </figure>
-      <figure class="ct-figure narrow">
-          <a href="static/images/figures/ex_lift_quintiles.png" target="_blank"><img src="static/images/figures/ex_lift_quintiles.png" alt="Influential rate by predicted quintile" loading="lazy"></a>
-          <figcaption><b>Useful ranking.</b> In the explainer's top quintile 34% of sources are influential, vs 9% in the bottom quintile. Similarity is flat.</figcaption>
-        </figure>
-      <figure class="ct-figure medium">
-          <a href="static/images/figures/ex_auroc_by_stratum.png" target="_blank"><img src="static/images/figures/ex_auroc_by_stratum.png" alt="AUROC within cited/uncited and S2/Google strata" loading="lazy"></a>
-          <figcaption><b>Where the signal lives.</b> Among cited sources and Semantic Scholar steps the explainer is well above chance. Among uncited sources and Google steps, where the influential rate itself is near chance, every scorer is at chance.</figcaption>
-        </figure>
-    </div>
-  </section>
+  <h3>Finding 3. Citations overstate influence</h3>
+  <figure class="wide">
+    <img src="static/images/v2/p1_influence_by_group.png" alt="Influential rate by citation, selection, tool, step position and domain, with 95% intervals">
+    <figcaption>Cited sources are influential 21.4% of the time (n = 1,455); uncited ones 8.2% (n = 624), which is chance. Paper snippets matter more than Google results (19.3% vs 6.8%), and earlier searches more than later ones (19.4% early, 14.5% late). “No measurable effect” is with six runs per side: another source may carry the same facts, or the effect may be too small to detect.</figcaption>
+  </figure>
+  <figure class="split">
+    <img src="static/images/v2/p1_influence_by_rank.png" alt="Influential rate by retrieval rank">
+    <figcaption>Influence falls with retrieval rank: 21.4% for the top two results, 6.7% from the sixth result on.</figcaption>
+  </figure>
+</section>
 
-  <!-- 3. Reward -->
-  <section class="section ct-section">
-    <div class="container is-max-desktop">
-      <div class="ct-kicker">Part 3 · Reward</div>
-      <h2 class="title is-3">Does rewarding influence make a better agent?</h2>
-      <div class="content">
-        <p>
-          <b>Step-level DPO.</b> At 2,500 states just before DR Tulu issues a search, we sample 6 candidate next actions,
-          execute them, and score each by the summed predicted T2 of the new sources it returns. Pairs are formed within
-          candidates that use the <b>same tool and return the same number of eligible sources</b>. Without this count
-          matching, the similarity reward picked the action with more results in 98.6% of pairs and was effectively a
-          "return more results" reward. We train three LoRA DPO models on DR Tulu (about 730 training pairs each):
-          one on the explainer reward, one on a similarity reward, and a <b>random-pairs</b> control with the same
-          pairs in random orientation.
-        </p>
-      </div>
-      <figure class="ct-figure ">
-          <a href="static/images/figures/dpo_training_curves.png" target="_blank"><img src="static/images/figures/dpo_training_curves.png" alt="DPO training and validation pair accuracy" loading="lazy"></a>
-          <figcaption><b>The preference does not generalize.</b> All three models fit their training pairs (accuracy 0.9–1.0), while held-out pair accuracy stays at chance (0.51 explainer, 0.55 similarity, 0.59 random; ±0.11).</figcaption>
-        </figure>
-      <figure class="ct-figure medium">
-          <a href="static/images/figures/dpo_reward_vs_count.png" target="_blank"><img src="static/images/figures/dpo_reward_vs_count.png" alt="Summed reward versus number of eligible sources" loading="lazy"></a>
-          <figcaption><b>Why we count-match.</b> A summed similarity reward is almost a source count (ρ = 0.95); the explainer reward is not (ρ = 0.08).</figcaption>
-        </figure>
+<section id="part-2" class="block">
+  <p class="kicker">Part 2</p>
+  <h2>Can influence be predicted without rerunning?</h2>
+  <p>Measuring one source costs 12 agent runs, so we trained an explainer (Qwen3 4B Base with LoRA) that reads the question, the trajectory up to the search, and the source, and predicts whether the source is influential. We evaluate with five fold cross validation grouped by source survey, so related questions never appear on both sides.</p>
+  <table class="results">
+    <thead><tr><th>Scorer</th><th>AUROC, influential</th><th>Spearman, T2</th></tr></thead>
+    <tbody>
+      <tr class="hl"><td>Explainer</td><td>0.676</td><td>0.243</td></tr>
+      <tr><td>Six feature model (rank, step, tool, …)</td><td>0.658</td><td>0.221</td></tr>
+      <tr><td>Search rank</td><td>0.584</td><td>0.101</td></tr>
+      <tr><td>Similarity to the question</td><td>0.545</td><td>0.059</td></tr>
+      <tr class="ref"><td>Cited in the final answer (uses the answer, so not available at search time)</td><td>0.597</td><td>0.210</td></tr>
+    </tbody>
+  </table>
+  <figure class="split">
+    <img src="static/images/v2/ex_lift_quintiles.png" alt="Influential rate by predicted score quintile">
+    <figcaption>Sources in the explainer’s top fifth are influential 34% of the time, against 9% in the bottom fifth; similarity is flat. Most of the signal is structural, since the six feature model comes close, and nothing predicts quality change.</figcaption>
+  </figure>
+</section>
 
-      <h3 class="title is-4">Oracle check: do high-reward actions lead to better answers?</h3>
-      <div class="content">
-        <p>
-          To separate the reward from DPO's learning problem, we ask directly. At 200 new states we take 3–4
-          count-matched candidate actions, roll released DR Tulu forward twice from each (1,414 runs), and judge the
-          final answers. Within each state we correlate every score with the outcome; the analysis plan was fixed before
-          any rollout.
-        </p>
-      </div>
-      <figure class="ct-figure">
-        <a href="static/images/figures/or_reward_chain.png" target="_blank"><img src="static/images/figures/or_reward_chain.png" alt="Score to citation holds; citation to quality and score to quality do not" loading="lazy"></a>
-        <figcaption><b>Where the reward chain breaks.</b> (a) Actions the explainer ranks higher get more of their sources cited. (b) Getting cited is unrelated to the final rubric. (c) So the explainer score does not predict answer quality.</figcaption>
-      </figure>
-      <div class="ct-table-wrap">
-        <table class="ct-table">
-          <thead><tr><th>Score (within-state Spearman)</th><th>Final rubric (184 states)</th><th>Share of the action's sources cited (171 states)</th></tr></thead>
-          <tbody>
-            <tr><td>Explainer, predicted T2 (DPO reward)</td><td>+0.017 [−0.075, +0.107]</td><td class="best">+0.238 [+0.144, +0.329]</td></tr>
-            <tr><td>Explainer, predicted T1</td><td>+0.041 [−0.054, +0.134]</td><td>+0.053 [−0.037, +0.145]</td></tr>
-            <tr><td>Query similarity</td><td>+0.040 [−0.055, +0.131]</td><td>+0.038 [−0.059, +0.139]</td></tr>
-            <tr><td>Feature model</td><td>+0.043 [−0.054, +0.135]</td><td class="best">+0.334 [+0.239, +0.424]</td></tr>
-            <tr class="ref"><td>Random</td><td>−0.013 [−0.102, +0.084]</td><td>−0.019 [−0.113, +0.072]</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="ct-table-note">The action does matter a little: two continuations of the same action agree at r = 0.24 within a state, so a perfect scorer could reach about 0.62 on rubric. Every cheap score is far below that.</p>
+<section id="part-3" class="block">
+  <p class="kicker">Part 3</p>
+  <h2>Does predicted influence work as a reward?</h2>
+  <p>At about 2,500 points where the agent is about to search, we sample six candidate searches, score each by the summed predicted influence of its new sources, and turn the best and worst into a DPO preference pair. Pairs are matched on tool and number of results; without matching, the similarity reward simply favoured searches that returned more results (98.6% of pairs). We trained three models the same way (about 730 pairs each, one seed): the explainer reward, a similarity reward, and random pairs as a control.</p>
+  <figure class="wide">
+    <img src="static/images/v2/tm_overall.png" alt="Difference from released DR Tulu for each DPO model on rubric, supported citations and grounded sentences">
+    <figcaption>On 776 unseen questions, no DPO model changes quality or grounding significantly. The explainer reward gives +0.008 rubric [−0.001, +0.017], indistinguishable from random pairs (+0.004). Both real rewards add about 0.1 Google searches per question.</figcaption>
+  </figure>
+  <table class="results">
+    <thead><tr><th>System</th><th>Rubric</th><th>Δ vs released [95% CI]</th><th>Supported citations</th><th>Google searches / question</th></tr></thead>
+    <tbody>
+      <tr><td>Released DR Tulu 8B</td><td>0.774</td><td>–</td><td>0.698</td><td>0.56</td></tr>
+      <tr><td>DPO, random pairs (control)</td><td>0.779</td><td>+0.004 [−0.004, +0.012]</td><td>0.693</td><td>0.56</td></tr>
+      <tr><td>DPO, similarity reward</td><td>0.777</td><td>+0.003 [−0.006, +0.012]</td><td>0.697</td><td>0.66</td></tr>
+      <tr class="hl"><td>DPO, explainer reward</td><td>0.782</td><td>+0.008 [−0.001, +0.017]</td><td>0.696</td><td>0.66</td></tr>
+    </tbody>
+  </table>
 
-      <h3 class="title is-4">Final evaluation on 776 unseen questions</h3>
-      <div class="content">
-        <p>
-          All four systems run in the same environment on ResearchQA test_mini, which was never used before this
-          evaluation and includes a domain (Business &amp; Economics) the explainer never saw. Only the agent weights
-          differ. We report rubric coverage, citation grounding (local NLI) and behaviour, with paired bootstrap CIs.
-        </p>
-      </div>
-      <figure class="ct-figure">
-        <a href="static/images/figures/tm_overall.png" target="_blank"><img src="static/images/figures/tm_overall.png" alt="Differences versus released DR Tulu on rubric and grounding" loading="lazy"></a>
-        <figcaption><b>No DPO model changes answer quality or grounding significantly.</b> The explainer reward is also not significantly better than the similarity reward (+0.005 [−0.004, +0.014]) or random pairs (+0.004 [−0.005, +0.013]).</figcaption>
-      </figure>
-      <div class="ct-table-wrap">
-        <table class="ct-table">
-          <thead><tr><th>System</th><th>Rubric</th><th>Δ vs released [95% CI]</th><th>Supported citations</th><th>Google searches / q.</th><th>Words</th></tr></thead>
-          <tbody>
-            <tr class="ref"><td>Released DR Tulu-8B</td><td>0.774</td><td>–</td><td>0.698</td><td>0.56</td><td>2,027</td></tr>
-            <tr><td>DPO, random pairs (control)</td><td>0.779</td><td>+0.004 [−0.004, +0.012]</td><td>0.693</td><td>0.56</td><td>2,028</td></tr>
-            <tr><td>DPO, similarity reward</td><td>0.777</td><td>+0.003 [−0.006, +0.012]</td><td>0.697</td><td>0.66</td><td>2,034</td></tr>
-            <tr><td>DPO, explainer reward</td><td>0.782</td><td>+0.008 [−0.001, +0.017]</td><td>0.696</td><td>0.66</td><td>2,002</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <figure class="ct-figure">
-        <a href="static/images/figures/tm_behaviour.png" target="_blank"><img src="static/images/figures/tm_behaviour.png" alt="Behaviour differences versus released DR Tulu" loading="lazy"></a>
-        <figcaption><b>The preference transfers to behaviour, not quality.</b> Both real rewards make the agent run about 0.1 more Google searches per question (vs random pairs: explainer +0.097 [+0.006, +0.184], similarity +0.101 [+0.012, +0.192]). Random pairs change nothing measurable. Answer length is unchanged.</figcaption>
-      </figure>
-    </div>
-  </section>
+  <h3>Why the reward did not help</h3>
+  <figure class="wide">
+    <img src="static/images/v2/or_reward_chain.png" alt="Score predicts cited share; cited share does not predict rubric; score does not predict rubric">
+    <figcaption>We tested the reward directly, with no training: at 200 new decision points, 3 to 4 comparable searches each, every one run to the end twice (1,385 judged runs; 29 were lost when our search API credits ran out). High-reward searches lead to sources that get cited (within-state Spearman +0.24), but how much gets cited is unrelated to quality (+0.03), so the reward does not predict quality (+0.02). The reward teaches the agent what it will use, not what makes the answer better.</figcaption>
+  </figure>
+</section>
 
-  <!-- Summary -->
-  <section class="section hero is-light ct-section">
-    <div class="container is-max-desktop">
-      <h2 class="title is-3">The story in one figure</h2>
-      <figure class="ct-figure">
-        <a href="static/images/figures/summary_four_panel.png" target="_blank"><img src="static/images/figures/summary_four_panel.png" alt="Four-panel summary of the findings" loading="lazy"></a>
-      </figure>
-      <div class="content">
-        <ul>
-          <li><b>Influence is real but sparse.</b> About one source in six changes the answer, roughly twice the chance rate, and the change is in what the answer says.</li>
-          <li><b>Citations are not attributions.</b> Most cited sources do not measurably change the answer; the agent's own run-to-run variation is far larger than any single source's effect.</li>
-          <li><b>Influence is partly predictable at decision time,</b> mostly from structure (rank, position, tool) plus some content signal.</li>
-          <li><b>Influence is the wrong reward for quality.</b> It steers the agent toward sources it will use, and using a source is unrelated to how good the answer is.</li>
-        </ul>
-      </div>
-    </div>
-  </section>
+<section id="lessons" class="block">
+  <h2>What we learned, and what limited us</h2>
+  <figure class="wide">
+    <img src="static/images/v2/summary_four_panel.png" alt="Four panel summary of the findings">
+  </figure>
+  <ul class="plain">
+    <li>Measure against a noise baseline. With agents, one run against another tells you nothing.</li>
+    <li>Influence is real but rare, mostly about content, and citations overstate it.</li>
+    <li>As a reward, influence teaches the agent what it will use, not what improves the answer.</li>
+  </ul>
+  <h3>Limits from compute and API budget</h3>
+  <p>Each measurement costs 12 agent runs and 12 paid Gemini scoring calls; Part 1 alone needed about 18,000 judged runs (around 190M tokens). That budget capped us at six runs per side. In our pilot, eight runs per side flagged 29% of the same 55 sources instead of 22%, so more runs clearly find more influence. At six runs, quality effects were too small to measure, which is why our labels mostly capture content change, and about half of the flagged sources may be chance. DPO used about 730 pairs and one seed per model, and the whole study ran in one week. We also use one agent, one benchmark, and a judge we did not check against human ratings.</p>
+  <h3>Next steps</h3>
+  <ul class="plain">
+    <li>Around 30 runs per side on a few hundred sources, so quality influence becomes measurable.</li>
+    <li>Reward the measured quality effect, from short rollouts, instead of content change.</li>
+    <li>Check the judge and the claim matching against human ratings.</li>
+    <li>Repeat with other agents and benchmarks.</li>
+  </ul>
+</section>
 
-  <!-- Limitations -->
-  <section class="section ct-section">
-    <div class="container is-max-desktop">
-      <h2 class="title is-3">Limitations</h2>
-      <div class="content">
-        <ul>
-          <li><b>Noisy labels.</b> With 17.5% influential against a 9.75% chance rate, about half of the positive labels may be false positives, which caps how well any predictor can do.</li>
-          <li><b>Quality effects are hard to measure.</b> The rubric change has split-half reliability r = 0.27 at 3 vs 3 runs; 6 runs per arm cannot resolve small quality effects.</li>
-          <li><b>Scope.</b> One agent (DR Tulu-8B), one benchmark (ResearchQA), and an LLM judge that was checked across APIs but not against human ratings.</li>
-          <li><b>Small DPO runs.</b> About 730 training pairs and one seed per model; one run per question per system in the final evaluation.</li>
-        </ul>
-      </div>
-    </div>
-  </section>
+<section id="related" class="block">
+  <h2>Related work</h2>
+  <dl class="refs">
+    <dt>Removal and replay</dt>
+    <dd>Bridge Evidence [1] removes evidence and replays a short question answering agent, finding that relevance barely predicts value; this motivates our similarity baseline. CHIVE [4] samples many continuations per edit and trains a predictor of the effect, the template for our measure then predict design.</dd>
+    <dt>Attribution and citations</dt>
+    <dd>ContextCite [2] attributes one response to parts of a fixed context; an agent searches in steps, so we rerun the whole agent. Khan and Bhuyan [3] show many citations are added after the fact, which is why we test whether being cited tracks influence.</dd>
+    <dt>Prediction and training</dt>
+    <dd>Kang et al. [5] predict step importance from simple trajectory features, the basis of our six feature baseline. We train with DPO [6] and compare against random preference pairs.</dd>
+  </dl>
+  <p class="cites">[1] Mukhopadhyay et al. 2026 · [2] Cohen-Wang et al., NeurIPS 2024 · [3] Khan and Bhuyan 2026 · [4] Karvonen et al. 2026 · [5] Kang et al. 2026 · [6] Rafailov et al., NeurIPS 2023</p>
+</section>
 
-  <!-- More figures -->
-  <section class="hero is-small is-light">
-    <div class="hero-body">
-      <div class="container is-max-desktop ct-carousel-wrap">
-        <h2 class="title is-3 has-text-centered">More figures</h2>
-        <div id="results-carousel" class="carousel results-carousel">
-          <div class="item">
-            <img src="static/images/figures/p1_pvalue_histograms.png" alt="P-value histograms for T1 and T2" loading="lazy"/>
-            <h2 class="subtitle has-text-centered">T2 p-values show a clear excess near zero (Storey estimate: about 12% of sources truly change the content). T1 p-values are conservative because of tied rubric scores.</h2>
-          </div>
-          <div class="item">
-            <img src="static/images/figures/p1_T1_vs_T2.png" alt="T1 versus T2 per source" loading="lazy"/>
-            <h2 class="subtitle has-text-centered">Content change and quality change are different things: content-changing deletions help and hurt the rubric about equally often.</h2>
-          </div>
-          <div class="item">
-            <img src="static/images/figures/p1_T1_reliability.png" alt="Split-half reliability of T1" loading="lazy"/>
-            <h2 class="subtitle has-text-centered">T1 split-half reliability is r = 0.27; rubric noise between runs of the same prefix (SD 0.049) exceeds the typical deletion effect.</h2>
-          </div>
-          <div class="item">
-            <img src="static/images/figures/p1_pilot_K.png" alt="Pilot power versus number of continuations" loading="lazy"/>
-            <h2 class="subtitle has-text-centered">Pilot: power rises with the number of continuations while the sham control stays near nominal, which motivated 6 runs per arm.</h2>
-          </div>
-          <div class="item">
-            <img src="static/images/figures/ex_roc.png" alt="ROC curves" loading="lazy"/>
-            <h2 class="subtitle has-text-centered">Out-of-fold ROC curves for predicting influential sources.</h2>
-          </div>
-          <div class="item">
-            <img src="static/images/figures/ex_T2_by_decile.png" alt="Measured T2 by predicted decile" loading="lazy"/>
-            <h2 class="subtitle has-text-centered">Measured content drift rises with the explainer's predicted T2.</h2>
-          </div>
-          <div class="item">
-            <img src="static/images/figures/ex_auroc_by_domain.png" alt="AUROC by domain" loading="lazy"/>
-            <h2 class="subtitle has-text-centered">The explainer's gain over similarity is positive in all six domains.</h2>
-          </div>
-          <div class="item">
-            <img src="static/images/figures/ex_calibration.png" alt="Explainer calibration" loading="lazy"/>
-            <h2 class="subtitle has-text-centered">Probabilities are inflated by class-weighted training; only the ranking is used downstream.</h2>
-          </div>
-          <div class="item">
-            <img src="static/images/figures/dpo_reward_agreement.png" alt="Agreement between explainer and similarity rewards" loading="lazy"/>
-            <h2 class="subtitle has-text-centered">The explainer and similarity rewards barely agree on individual sources (ρ = 0.12).</h2>
-          </div>
-          <div class="item">
-            <img src="static/images/figures/or_score_vs_outcome.png" alt="Oracle check: every score against every outcome" loading="lazy"/>
-            <h2 class="subtitle has-text-centered">Oracle check, all scores and outcomes: none ranks actions by final rubric; the explainer and the feature model rank them by citation.</h2>
-          </div>
-          <div class="item">
-            <img src="static/images/figures/or_outcome_reliability.png" alt="Agreement of two continuations of the same action" loading="lazy"/>
-            <h2 class="subtitle has-text-centered">Two continuations of the same action agree only weakly (within-state r = 0.24): the action matters a little.</h2>
-          </div>
-          <div class="item">
-            <img src="static/images/figures/tm_per_question_diff.png" alt="Per-question rubric differences" loading="lazy"/>
-            <h2 class="subtitle has-text-centered">Per-question differences are wide and centred at zero: each DPO model wins on about as many questions as it loses.</h2>
-          </div>
-          <div class="item">
-            <img src="static/images/figures/tm_by_domain.png" alt="test_mini differences by domain" loading="lazy"/>
-            <h2 class="subtitle has-text-centered">Per-domain differences (exploratory). Each real reward has one domain above zero, a different one each time, consistent with chance.</h2>
-          </div>
-          <div class="item">
-            <img src="static/images/figures/tm_length_vs_rubric.png" alt="Rubric versus answer length" loading="lazy"/>
-            <h2 class="subtitle has-text-centered">Rubric rises only weakly with answer length (ρ = 0.11), so the results are not a length artefact.</h2>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
+<section id="code" class="block">
+  <h2>Code and data</h2>
+  <p>Everything behind this page is in the code repository: the replay harness, the scoring pipeline, the phase 1 dataset of 2,079 labelled sources, every results table, and the full experiment record with each decision and its reason.</p>
+  <ul class="links">
+    <li><a href="https://github.com/surya-ravindra06/causaltrace-code">github.com/surya-ravindra06/causaltrace-code</a><span>code, data and results</span></li>
+    <li><a href="https://github.com/surya-ravindra06/causaltrace-code/blob/main/docs/EXPERIMENTS.md">docs/EXPERIMENTS.md</a><span>the experiment record</span></li>
+    <li><a href="https://github.com/surya-ravindra06/causaltrace-code/blob/main/results/SUMMARY.md">results/SUMMARY.md</a><span>every headline number, generated from saved results</span></li>
+  </ul>
+  <p>Two commands regenerate all numbers and figures from the saved results:</p>
+  <pre class="cmd"><code>python3 scripts/summarize_results.py
+python3 scripts/paper_figures.py</code></pre>
+</section>
 
-  <!-- Code and data -->
-  <section class="section ct-section" id="code">
-    <div class="container is-max-desktop">
-      <h2 class="title is-3">Code and data</h2>
-      <div class="content">
-        <p>
-          The <a href="https://github.com/surya-ravindra06/causaltrace-code" target="_blank">official repository</a> has the
-          complete project: the experiment harness built around DR Tulu, the SLURM job scripts, pinned environments, the
-          released phase 1 dataset (one row per tested source, with every statistic and p-value), all explainer, DPO,
-          oracle and test_mini results, the figures, and the full experiment record (design, metrics, evaluation,
-          incidents and budget).
-        </p>
-        <p>
-          Every number on this page can be regenerated from the released files on a laptop:
-          <code>python scripts/summarize_results.py</code>; every figure with <code>python scripts/paper_figures.py</code>.
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <!-- BibTeX -->
-  <section class="section" id="BibTeX">
-    <div class="container is-max-desktop content">
-      <div class="bibtex-header">
-        <h2 class="title">BibTeX</h2>
-        <button class="copy-bibtex-btn" onclick="copyBibTeX()" title="Copy BibTeX to clipboard">
-          <i class="fas fa-copy"></i>
-          <span class="copy-text">Copy</span>
-        </button>
-      </div>
-      <pre id="bibtex-code"><code>@misc{telidevara2026causaltrace,
+<section id="bibtex" class="block">
+  <div class="bib-head"><h2>BibTeX</h2><button class="copy" type="button" data-copy="bib">Copy</button></div>
+  <pre id="bib"><code>@misc{telidevara2026causaltrace,
   title  = {CausalTrace: Measuring and Predicting the Causal Influence of Retrieved Sources in Deep-Research Agents},
   author = {Telidevara, Ravindra and Panchal, Janmay},
   year   = {2026},
   url    = {https://surya-ravindra06.github.io/causaltrace/}
 }</code></pre>
-    </div>
-  </section>
+</section>
 
-  </main>
+</main>
 
-  <footer class="footer">
-    <div class="container">
-      <div class="columns is-centered">
-        <div class="column is-8">
-          <div class="content">
-            <p>
-              This page was built using the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank">Academic Project Page Template</a>, which was adopted from the <a href="https://nerfies.github.io" target="_blank">Nerfies</a> project page.
-              This website is licensed under a <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/" target="_blank">Creative Commons Attribution-ShareAlike 4.0 International License</a>.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </footer>
+<footer class="foot">
+  <p>Page layout inspired by the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template">Academic Project Page Template</a> and <a href="https://nerfies.github.io">Nerfies</a>. Licensed under <a href="http://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+</footer>
 
+<script src="static/js/v2.js"></script>
 </body>
 </html>
